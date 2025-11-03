@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MIT Student Chatbot</title>
+  <style>
+    body {
+      font-family: "Poppins", sans-serif;
+      background: linear-gradient(135deg, #00284e, #004c99);
+      color: white;
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .chat-container {
+      background: white;
+      color: #222;
+      width: 500px;
+      border-radius: 20px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .header {
+      background: #003366;
+      color: white;
+      padding: 15px;
+      font-size: 1.3em;
+      text-align: center;
+    }
+    .chat-box {
+      padding: 20px;
+      flex-grow: 1;
+      overflow-y: auto;
+      height: 400px;
+    }
+    .message {
+      margin: 10px 0;
+      line-height: 1.5;
+    }
+    .user {
+      text-align: right;
+      color: #003366;
+    }
+    .bot {
+      text-align: left;
+      color: #222;
+    }
+    .input-area {
+      display: flex;
+      padding: 10px;
+      border-top: 1px solid #ccc;
+    }
+    input {
+      flex-grow: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 5px;
+      outline: none;
+      font-size: 1em;
+      background: #f0f0f0;
+    }
+    button {
+      margin-left: 10px;
+      background: #003366;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      cursor: pointer;
+      font-size: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-container">
+    <div class="header">💬 MIT Student Chatbot</div>
+    <div class="chat-box" id="chat-box">
+      <div class="bot message">👋 Hello! You can ask about syllabus, class teacher name, faculty name, fees, or exam dates.</div>
+    </div>
+    <div class="input-area">
+      <input id="user-input" placeholder="Type or speak your question..." />
+      <button onclick="sendMessage()">➤</button>
+      <button onclick="startVoice()">🎤</button>
+    </div>
+  </div>
+
+  <script>
+    const chatBox = document.getElementById("chat-box");
+    const input = document.getElementById("user-input");
+
+    function addMessage(sender, text) {
+      const msg = document.createElement("div");
+      msg.classList.add("message", sender);
+      msg.textContent = text;
+      chatBox.appendChild(msg);
+      chatBox.scrollTop = chatBox.scrollHeight;
+      if (sender === "bot") speak(text);
+    }
+
+    async function sendMessage() {
+      const text = input.value.trim();
+      if (!text) return;
+      addMessage("user", text);
+      input.value = "";
+
+      const response = await fetch("/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: text })
+      });
+      const data = await response.json();
+      addMessage("bot", data.answer);
+
+      if (data.download_option) {
+        const link = document.createElement("a");
+        link.href = data.download_option;
+        link.textContent = "📥 Download Syllabus PDF";
+        link.style.color = "#003366";
+        link.target = "_blank";
+        chatBox.appendChild(link);
+      }
+    }
+
+    function startVoice() {
+      const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+      recognition.lang = "en-IN";
+      recognition.start();
+      recognition.onresult = async (event) => {
+        const text = event.results[0][0].transcript;
+        input.value = text;
+        sendMessage();
+      };
+    }
+
+    function speak(text) {
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "en-IN";
+      window.speechSynthesis.speak(utter);
+    }
+
+    input.addEventListener("keypress", e => {
+      if (e.key === "Enter") sendMessage();
+    });
+  </script>
+</body>
+</html>
